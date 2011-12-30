@@ -1,0 +1,77 @@
+OVERVIEW
+--------
+
+QJackRcd is a simple QT application to record JACK server outputs (use it with QJackCtl)
+
+The initial goal of this project is to record from an old tape,
+with an automatic split/pause feature when you are away.
+
+Another goal is to have a litle tool ready to use with a minimum of configuration for simple stereo recording needs.
+
+It manages natively silence by threshold and activation time.
+Silence event can be used to pause the record or to split files by closing the current record and opening a new one.
+
+Optionaly QJackRcd is enable to post-process each file record at closure in background mode.
+The command is a simple bash command.
+
+Made with QTCreator, it Depends on jack, sndfile and qt4 libraries.
+
+AUTHOR
+------
+
+Olivier ROUITS <olivier.rouits@free.fr>
+
+COMPILE
+-------
+
+make
+
+RELEASE TRADUCTIONS (en/fr)
+---------------------------
+
+lrelease qjackrec.pro
+
+EXECUTE
+-------
+
+./qjackrcd
+
+
+RELEASES
+--------
+SNAPSHOT (=>1.0.4)
+- Czech translation from "Pavel Fric"
+- Doxygen documentation (docs subdir)
+- Refactor build, build subdir with intermediate build files
+- Refactor dist with only one tar.gz file with sources and last build and doc files
+- Integration of SVN tags in Doxygen doc.
+- Save last jack connections and replay them if possible at re-open time.
+
+1.0.3
+- FIX: translations in /usr/share/qjackrcd/locale directory by default
+
+- Desktop file from "speps"
+- Italian translation from "speps"
+
+1.0.2
+- FIX: on_timer slot warning message
+
+- Auto connection to registered new jack ports (if no connections) to make recording ready to use when a jack player is launched
+- Minimal documentation and code comments
+
+1.0.1
+- FIX: IO file write outside RT jack call (Recorder thread + ringbuffer + mutex)
+- FIX: Bad overlaped signal after several seconds due to ringbuffer full on eeepc when fs sync
+
+- FR / EN translation activation
+- Persist configuration in QT standard application settings
+- Automatic jackd launch if not actived
+- Jack shutdown listening (exit)
+- Suppress pprocessor and integrate it into recorder class
+
+1.0.0
+- First draft with IO calls inside jack callback (bad)
+- Auto pause activation on DB threshold and delay
+- Optional split files if pause
+- Background post processing
+- Jack transport listening (start/stop)
