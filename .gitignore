@@ -1,7 +1,9 @@
 build
 locale
-Makefile
 configure
-*.pro.user*
+CMakeLists.txt.user*
+CMakeCache.txt
+CMakeFiles
+cmake_install.cmake
 *.gz
 qjackrcd

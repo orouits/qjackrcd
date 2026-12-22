@@ -33,8 +33,7 @@
 * It manages natively silence by threshold and activation time. Silence event can be used to pause the record or to split files by closing the current record and opening a new one.
 * Optionaly QJackRcd is enable to post-process each file record at closure in background mode. the command is a simple bash command.
 *
-* Made with QTCreator
-* It Depends on jack, sndfile and qt5 libraries.
+* It depends on jack, sndfile and Qt6 libraries.
 */
 #include "mainwindow.h"
 #include "mainconsole.h"
@@ -125,12 +124,15 @@ int main(int argc, char *argv[])
     QString locale = QLocale::system().name();
     QTranslator translator;
 
-    // for packaged system install
-    if (!translator.load(QString("qjackrcd_") + locale, "/usr/share/qjackrcd/locale"))
-        // for install from source
-        if (!translator.load(QString("qjackrcd_") + locale, "/usr/local/share/qjackrcd/locale"))
-            // for dev test
-            translator.load(QString("qjackrcd_") + locale, "locale");
+    const QStringList localePaths = {
+        "/usr/share/qjackrcd/locale",        // for packaged system install
+        "/usr/local/share/qjackrcd/locale",  // for install from source
+        "locale"                              // for dev test
+    };
+    for (const QString &path : localePaths) {
+        if (translator.load(QString("qjackrcd_") + locale, path))
+            break;
+    }
 
     application.installTranslator(&translator);
 

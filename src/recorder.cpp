@@ -479,7 +479,7 @@ QString Recorder::getJackConnections(jack_port_t* jackPort) {
 }
 
 void Recorder::setJackConnections(QString cnxLine, jack_port_t* jackPort) {
-    QStringList strList = cnxLine.split(';', QString::SkipEmptyParts);
+    QStringList strList = cnxLine.split(';', Qt::SkipEmptyParts);
     for (int i = 0; i < strList.count() ; i++) {
         jack_connect(jackClient, strList.at(i).toLocal8Bit().constData(), jack_port_name(jackPort) );
     }

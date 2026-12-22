@@ -86,37 +86,70 @@ void QJRMeter::paintBar()
 {
     QPainter painter(this);
 
-    QLinearGradient grad(0, QJRM_BORDER, 0, QJRM_HEIGHT-QJRM_BORDER);
-    grad.setColorAt(0, colorHigh);
-    grad.setColorAt(1, colorLow);
-    grad.setSpread(QGradient::PadSpread);
-    painter.setBrush(grad);
+    if (horizontal) {
+        QLinearGradient grad(0, QJRM_BORDER, 0, QJRM_HEIGHT-QJRM_BORDER);
+        grad.setColorAt(0, colorHigh);
+        grad.setColorAt(1, colorLow);
+        grad.setSpread(QGradient::PadSpread);
+        painter.setBrush(grad);
 
-    // draw color bar
-    QRect barL(QJRM_BORDER, QJRM_BORDER, QJRM_LEDWIDTH, QJRM_LEDBARHEIGHT);
-    painter.drawRect(barL);
+        // draw color bar
+        QRect barL(QJRM_BORDER, QJRM_BORDER, QJRM_LEDWIDTH, QJRM_LEDBARHEIGHT);
+        painter.drawRect(barL);
 
-    // draw hiding bar
-    painter.setBrush(QColor(40, 40, 40));    
-    int leftHeight = QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (leftLevel-QJRM_MINLEVEL);
-    int rightHeight = QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (rightLevel-QJRM_MINLEVEL);
-    QRect hideBarL(QJRM_BORDER, QJRM_BORDER, QJRM_LEDWIDTH/2, leftHeight );
-    painter.drawRect(hideBarL);
-    QRect hideBarR(QJRM_BORDER+QJRM_LEDWIDTH/2, QJRM_BORDER, QJRM_LEDWIDTH/2, rightHeight );
-    painter.drawRect(hideBarR);
+        // draw hiding bar
+        painter.setBrush(QColor(40, 40, 40));
+        int leftHeight = QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (leftLevel-QJRM_MINLEVEL);
+        int rightHeight = QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (rightLevel-QJRM_MINLEVEL);
+        QRect hideBarL(QJRM_BORDER, QJRM_BORDER, QJRM_LEDWIDTH/2, leftHeight );
+        painter.drawRect(hideBarL);
+        QRect hideBarR(QJRM_BORDER+QJRM_LEDWIDTH/2, QJRM_BORDER, QJRM_LEDWIDTH/2, rightHeight );
+        painter.drawRect(hideBarR);
 
-    // draw led intersections
-    painter.setPen(QPen(Qt::black, 1));
-    for (int i = 0; i < QJRM_LEDCOUNT; i++) {
-        int y = i*(QJRM_LEDHEIGHT+1) + QJRM_BORDER;
+        // draw led intersections
+        painter.setPen(QPen(Qt::black, 1));
+        for (int i = 0; i < QJRM_LEDCOUNT; i++) {
+            int y = i*(QJRM_LEDHEIGHT+1) + QJRM_BORDER;
+            painter.drawLine(QJRM_BORDER, y, QJRM_BORDER + QJRM_LEDWIDTH, y);
+        }
+
+        // draw pause intersection
+        int y = QJRM_BORDER + QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (compLevel-QJRM_MINLEVEL);
+        painter.setPen(QPen(Qt::white, 1));
         painter.drawLine(QJRM_BORDER, y, QJRM_BORDER + QJRM_LEDWIDTH, y);
     }
+    else {
+        QLinearGradient grad(0, QJRM_BORDER, 0, QJRM_HEIGHT-QJRM_BORDER);
+        grad.setColorAt(0, colorHigh);
+        grad.setColorAt(1, colorLow);
+        grad.setSpread(QGradient::PadSpread);
+        painter.setBrush(grad);
 
-    // draw pause intersection
-    int y = QJRM_BORDER + QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (compLevel-QJRM_MINLEVEL);
-    painter.setPen(QPen(Qt::white, 1));
-    painter.drawLine(QJRM_BORDER, y, QJRM_BORDER + QJRM_LEDWIDTH, y);
+        // draw color bar
+        QRect barL(QJRM_BORDER, QJRM_BORDER, QJRM_LEDWIDTH, QJRM_LEDBARHEIGHT);
+        painter.drawRect(barL);
 
+        // draw hiding bar
+        painter.setBrush(QColor(40, 40, 40));
+        int leftHeight = QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (leftLevel-QJRM_MINLEVEL);
+        int rightHeight = QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (rightLevel-QJRM_MINLEVEL);
+        QRect hideBarL(QJRM_BORDER, QJRM_BORDER, QJRM_LEDWIDTH/2, leftHeight );
+        painter.drawRect(hideBarL);
+        QRect hideBarR(QJRM_BORDER+QJRM_LEDWIDTH/2, QJRM_BORDER, QJRM_LEDWIDTH/2, rightHeight );
+        painter.drawRect(hideBarR);
+
+        // draw led intersections
+        painter.setPen(QPen(Qt::black, 1));
+        for (int i = 0; i < QJRM_LEDCOUNT; i++) {
+            int y = i*(QJRM_LEDHEIGHT+1) + QJRM_BORDER;
+            painter.drawLine(QJRM_BORDER, y, QJRM_BORDER + QJRM_LEDWIDTH, y);
+        }
+
+        // draw pause intersection
+        int y = QJRM_BORDER + QJRM_LEDBARHEIGHT - (QJRM_LEDHEIGHT+1) * (compLevel-QJRM_MINLEVEL);
+        painter.setPen(QPen(Qt::white, 1));
+        painter.drawLine(QJRM_BORDER, y, QJRM_BORDER + QJRM_LEDWIDTH, y);
+    }
 }
 
 
@@ -142,6 +175,12 @@ void QJRMeter::setColorHigh(QColor color)
 void QJRMeter::setColorLow(QColor color)
 {
     colorLow = color;
+    update();
+}
+
+void QJRMeter::setHorizontal(bool horiz)
+{
+    horizontal = horiz;
     update();
 }
 

@@ -47,6 +47,7 @@ class QJRMeter : public QWidget
     Q_PROPERTY(double leftLevel READ getLeftLevel WRITE setLeftLevel);
     Q_PROPERTY(double rightLevel READ getRightLevel WRITE setRightLevel);
     Q_PROPERTY(double compLevel READ getCompLevel WRITE setCompLevel);
+    Q_PROPERTY(bool isHorizontal READ isHorizontal WRITE setHorizontal);
 
     QColor getColorBack() const
     {
@@ -76,6 +77,10 @@ class QJRMeter : public QWidget
     {
         return compLevel;
     }
+    double isHorizontal() const
+    {
+        return horizontal;
+    }
 
 
 public:
@@ -99,6 +104,7 @@ public slots:
     void setLeftLevel(double);
     void setRightLevel(double);
     void setCompLevel(double);
+    void setHorizontal(bool);
 
 
 protected:
@@ -116,6 +122,7 @@ private:
     QColor colorLevel;
     QColor colorHigh;
     QColor colorLow;
+    bool horizontal;
 
 
 };

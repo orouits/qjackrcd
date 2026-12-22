@@ -13,7 +13,7 @@ Silence event can be used to pause the record or to split files by closing the c
 Optionally QJackRcd is enable to post-process each file record at closure in background mode.
 The command is a simple bash command.
 
-Made with QTCreator, it depends on jack, sndfile and qt5 libraries.
+Made with Qt, it depends on jack, sndfile and Qt6 libraries.
 
 ## AUTHOR
 
@@ -23,10 +23,11 @@ Olivier ROUITS <olivier.rouits@free.fr>
 
 **Compile & Man page**
 
+*cmake, Qt6, jack and sndfile development packages are required.*
+
 ```
-qmake -config release
-make clean
-make
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
 ```
 
 **Code documentation**
@@ -34,20 +35,20 @@ make
 *doxygen is required.*
 
 ```
-make doxy
+cmake --build build --target doxy
 ```
 
 **Execute**
 
 ```
-./qjackrcd
+./build/qjackrcd
 ```
 
 
 **Install**
 
 ```
-sudo make install
+sudo cmake --install build
 ```
 
 # RELEASES
