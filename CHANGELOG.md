@@ -3,7 +3,7 @@
 ## Release v2.0.0
 
 - QT migration to QT6 (no QT5 support)
-- Migration of thebuild system to CMake
+- Migration of the build system to CMake
 - Native support of PipeWire new audio service (jack still supported)
 - Complete translations
 - Backend audio name in the footer

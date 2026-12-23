@@ -1,7 +1,8 @@
 # Description
 
-QJackRcd is a simple stereo recorder for Jack with few features as silence processing for automatic pause, file splitting, background file post-processing.
-It can be used with QJackCtl.
+QJackRcd is a simple "turn key" QT application to record sound input (use it with QJackCtl/Cadence/...).
+- The initial goal of this project is to record from an old tape, with an automatic split/pause feature when you are away.
+- It is also a simple tool ready to use with a minimum of configuration for live stereo recording needs, with integrated useful features.
 
 ![Ready](ready.png)
 ![Waiting for sound...](pause.png)
@@ -9,10 +10,11 @@ It can be used with QJackCtl.
 
 # Features
 
-* QT simple GUI with disk usage and vumeter
-* Jack support for recording, jack transport support
-* Silence compressing with auto pause and optional file splitting
-* Background WAV post processing for format conversion and signal processing
-* Automatic connection with first launched jack source, store/restore jack connections facility
-* CLI mode for automation
-
+- Silence management with threshold and delay to pause recording or split record files.
+- Optional pre-roll recording (10s)
+- Optional post-process command for each record file at closure in a parallel process.
+- Pipewire and jack backend support both natively.
+- Float32 WAV recording format
+- Optional Auto connect & Auto start
+- Optional transport support (jack only)
+- Support GUI and CLI only launcher for automation
