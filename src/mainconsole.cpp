@@ -39,6 +39,7 @@ MainConsole::MainConsole(Recorder *recorder, QObject *parent) : QObject(parent),
     qout << "pauseLevel(DB)" << "\t" << recorder->getPauseLevel() << Qt::endl;
     qout << "pauseDelay(sec)" << "\t" << recorder->getPauseActivationDelay() << Qt::endl;
     qout << "splitMode" << "\t" << toBoolText(recorder->isSplitMode()) << Qt::endl;
+    qout << "preRoll" << "\t" << toBoolText(recorder->isPreRoll()) << Qt::endl;
     qout << "recordAtLaunch" << "\t" << toBoolText(recorder->isRecordAtLaunch()) << Qt::endl;
     qout << "connection1" << "\t" << recorder->getConnection(0) << Qt::endl;
     qout << "connection2" << "\t" << recorder->getConnection(1) << Qt::endl;

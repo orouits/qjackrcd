@@ -57,6 +57,7 @@ MainWindow::MainWindow(Recorder *recorder, QWidget *parent)
 
     ui->pauseLevelSpin->setValue(recorder->getPauseLevel());
     ui->pauseDelaySpin->setValue(recorder->getPauseActivationDelay());
+    ui->pausePreRollCheck->setChecked(recorder->isPreRoll());
     ui->pauseSplitCheck->setChecked(recorder->isSplitMode());
     ui->vuMeter->setCompLevel(recorder->getPauseLevel());
     ui->statusBar->showMessage(tr("Ready"));
@@ -163,6 +164,11 @@ void MainWindow::onRecorderStatusChanged()
              << " [" << toTimeText(recorder->getTotalRecordTimeSecs()) << "]";
         ui->statusBar->showMessage(statusMessage);
     }
+}
+
+void MainWindow::on_pausePreRollCheck_stateChanged(int value)
+{
+    recorder->setPreRoll(value != 0);
 }
 
 void MainWindow::on_pauseSplitCheck_stateChanged(int value)

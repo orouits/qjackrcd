@@ -37,6 +37,7 @@
 #include <memory>
 
 class AudioRingBuffer;
+class PreRollBuffer;
 
 /**
 * @class Recorder
@@ -49,6 +50,7 @@ class Recorder: public QThread
 
     std::unique_ptr<AudioBackend> backend;
     std::unique_ptr<AudioRingBuffer> ringBuffer;
+    std::unique_ptr<PreRollBuffer> preRollBuffer;
     QString recorderName;
     QString errorString;
 
@@ -73,6 +75,7 @@ class Recorder: public QThread
     int pauseActivationCount;
     bool splitMode;
     bool recordAtLaunch;
+    bool preRoll;
     bool transportFirstInvocation;
     QDir outputDir;
 
@@ -92,6 +95,8 @@ class Recorder: public QThread
     void newFile();
     void closeFile();
     void processFile();
+    void updatePreRoll();
+    void flushPreRoll();
 
     void switchBuffer();
     void readCurrentBuffer();
@@ -142,6 +147,8 @@ public:
     bool isSplitMode() { return splitMode; }
     void setRecordAtLaunch(bool value) { recordAtLaunch = value; }
     bool isRecordAtLaunch() { return recordAtLaunch; }
+    void setPreRoll(bool value) { preRoll = value; }
+    bool isPreRoll() { return preRoll; }
     QString getCurrentFilePath() { return currentFilePath; }
     QString getProcessFilePath() { return processFilePath; }
     void setProcessCmdLine(QString cmdLine) { processCmdLine = cmdLine; }

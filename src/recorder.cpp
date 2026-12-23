@@ -30,8 +30,10 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <pwd.h>
+#include <vector>
 #include "recorder.h"
 #include "audioringbuffer.h"
+#include "prerollbuffer.h"
 
 #include <QtGlobal>
 #include <QWaitCondition>
@@ -60,6 +62,8 @@
 #define RCD_RINGBUFFER_FRAMES (64*1024)
 #define RCD_RINGBUFFER_VALUES (2 * RCD_RINGBUFFER_FRAMES) // 2 channels per frame
 
+#define RCD_PREROLL_SECONDS 10
+
 //=============================================================================
 // Recorder cont/dest methods
 //=============================================================================
@@ -80,6 +84,7 @@ Recorder::Recorder(std::unique_ptr<AudioBackend> backend, const QString &name)
     shutdown = false;
     transportFirstInvocation = true;
     recordAtLaunch = false;
+    preRoll = false;
     recording = false;
     splitMode = false;
     pauseActivationDelay = 3;
@@ -104,6 +109,7 @@ Recorder::Recorder(std::unique_ptr<AudioBackend> backend, const QString &name)
     });
 
     ringBuffer = std::make_unique<AudioRingBuffer>(RCD_RINGBUFFER_VALUES);
+    preRollBuffer = std::make_unique<PreRollBuffer>();
 
     currentBuffer = new float[RCD_BUFFER_VALUES];
     memset(currentBuffer, 0, RCD_BUFFER_SIZE);
@@ -217,6 +223,7 @@ void Recorder::run()
 
     // record at lanch feature
     setRecording(isRecordAtLaunch());
+    bool wasRecording = isRecording();
 
     // initial signal for listeners
     emit statusChanged();
@@ -236,6 +243,9 @@ void Recorder::run()
             if (backendRate > 0 && backendRate != sampleRate) {
                 sampleRate = backendRate;
                 computePauseActivationMax();
+                if (preRoll)
+                    preRollBuffer->setCapacity(
+                                static_cast<size_t>(sampleRate) * RCD_PREROLL_SECONDS);
             }
         }
 
@@ -254,9 +264,16 @@ void Recorder::run()
             // delay may have changed
             computePauseActivationMax();
 
-            if (isRecording()) {
+            const bool recordingNow = isRecording();
+            const bool startSession = recordingNow && !wasRecording;
+
+            if (recordingNow) {
                 // a file must be open on theses status values
                 if (!isFile()) newFile();
+
+                // prepend pre-roll only when a recording session starts
+                if (startSession)
+                    flushPreRoll();
 
                 if (isPauseLevel()) {
                     if (pauseActivationCount < pauseActivationMax) {
@@ -288,6 +305,11 @@ void Recorder::run()
                 // to re-start always in pause mode.
                 pauseActivationCount = pauseActivationMax + 1;
             }
+
+            // keep the latest audio in history for the next pre-roll session
+            updatePreRoll();
+            wasRecording = recordingNow;
+
             // update disk space compute
             computeDiskSpace();
 
@@ -350,6 +372,48 @@ void Recorder::computeFilePath() {
                 recorderName.toLower()
                 + "-" + QDateTime::currentDateTime().toString("yyyy-MM-ddThh-mm-ss")
                 + ".wav" );
+}
+
+void Recorder::updatePreRoll() {
+    if (!preRoll) {
+        if (preRollBuffer->availableFrames() > 0)
+            preRollBuffer->clear();
+        return;
+    }
+
+    const size_t capacity = static_cast<size_t>(sampleRate) * RCD_PREROLL_SECONDS;
+    preRollBuffer->setCapacity(capacity);
+    preRollBuffer->append(currentBuffer, RCD_BUFFER_FRAMES);
+}
+
+void Recorder::flushPreRoll() {
+    if (!preRoll || !isFile())
+        return;
+
+    const size_t available = preRollBuffer->availableFrames();
+    // Keep the last block in history: the normal recorder path writes it from
+    // alternateBuffer as the first live block, avoiding a duplicate.
+    const size_t framesToWrite = available > RCD_BUFFER_FRAMES
+            ? available - RCD_BUFFER_FRAMES : 0;
+    if (framesToWrite == 0)
+        return;
+
+    std::vector<float> chunk(RCD_BUFFER_VALUES);
+    size_t offset = 0;
+    while (offset < framesToWrite) {
+        const size_t remaining = framesToWrite - offset;
+        const size_t request = remaining < RCD_BUFFER_FRAMES
+                ? remaining : RCD_BUFFER_FRAMES;
+        const size_t copied = preRollBuffer->copyChronological(
+                    chunk.data(), offset, request);
+        if (copied == 0)
+            break;
+        sf_writef_float(sndFile, chunk.data(), copied);
+        const long bytes = static_cast<long>(copied * 2 * RCD_VALUE_SIZE);
+        totalRecordSize += bytes;
+        currentRecordSize += bytes;
+        offset += copied;
+    }
 }
 
 void Recorder::newFile() {

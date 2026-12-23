@@ -6,7 +6,7 @@
 - Complete translations
 - Backend audio name in the footer
 - Meter horizontal + extensible + top panel
-- TODO: Pre recording
+- Pre-roll option to prepend the last 10 seconds before recording starts
 
 ## Release 1.2.3
 

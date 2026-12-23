@@ -59,6 +59,11 @@
         <translation>Ritardo attivazione (s)</translation>
     </message>
     <message>
+        <location filename="mainwindow.ui" line="115"/>
+        <source>Pre-roll (10s)</source>
+        <translation>Pre-registrazione (10s)</translation>
+    </message>
+    <message>
         <location filename="mainwindow.ui" line="162"/>
         <source>Post processing</source>
         <translation>Ritocco</translation>

@@ -59,6 +59,11 @@
         <translation>Délai d&apos;activation (s)</translation>
     </message>
     <message>
+        <location filename="mainwindow.ui" line="115"/>
+        <source>Pre-roll (10s)</source>
+        <translation>Pré-enreg. (10s)</translation>
+    </message>
+    <message>
         <location filename="mainwindow.ui" line="162"/>
         <source>Post processing</source>
         <translation>Post traitement</translation>

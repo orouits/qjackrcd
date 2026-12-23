@@ -10,6 +10,9 @@ Another goal is to have a little tool ready to use with a minimum of configurati
 It manages natively silence by threshold and delay.
 Silence event can be used to pause the record or to split files by closing the current record and opening a new one.
 
+Optionally, a 10-second pre-roll can be prepended when recording starts,
+keeping the audio captured just before the record button is pressed.
+
 Optionally QJackRcd is enable to post-process each file record at closure in background mode.
 The command is a simple bash command.
 

@@ -37,6 +37,7 @@ set(SOURCES
     src/main.cpp
     src/mainconsole.cpp
     src/mainwindow.cpp
+    src/prerollbuffer.cpp
     src/qjrmeter.cpp
     src/recorder.cpp
 )
@@ -48,6 +49,7 @@ set(HEADERS
     src/pipewirebackend.h
     src/mainconsole.h
     src/mainwindow.h
+    src/prerollbuffer.h
     src/qjrmeter.h
     src/recorder.h
 )

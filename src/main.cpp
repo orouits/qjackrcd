@@ -63,6 +63,7 @@ void readSettings(Recorder &recorder, QSettings &settings, QCommandLineParser &p
         recorder.setPauseActivationDelay(settings.value("pauseActivationDelay", 3).toInt());
         recorder.setSplitMode(settings.value("splitMode", false).toBool());
         recorder.setRecordAtLaunch(settings.value("recordAtLaunch", false).toBool());
+        recorder.setPreRoll(settings.value("preRoll", false).toBool());
         recorder.setProcessCmdLine(settings.value("processCmdLine", "").toString());
         recorder.setConnection(0, settings.value("connection1", "").toString());
         recorder.setConnection(1, settings.value("connection2", "").toString());
@@ -76,6 +77,7 @@ void readSettings(Recorder &recorder, QSettings &settings, QCommandLineParser &p
     if (parser.isSet("d")) recorder.setPauseActivationDelay(parser.value("d").toInt());
     if (parser.isSet("s")) recorder.setSplitMode(true);
     if (parser.isSet("r")) recorder.setRecordAtLaunch(true);
+    if (parser.isSet("pre-roll")) recorder.setPreRoll(true);
     if (parser.isSet("dir")) recorder.setOutputDir(QDir(parser.value("dir")));
     if (parser.isSet("pcmd")) recorder.setProcessCmdLine(parser.value("pcmd"));
     if (parser.isSet("connection1")) recorder.setConnection(0, parser.value("connection1"));
@@ -93,6 +95,7 @@ void writeSettings(Recorder &recorder, QSettings &settings, QCommandLineParser &
         settings.setValue("pauseActivationDelay", recorder.getPauseActivationDelay());
         settings.setValue("splitMode", recorder.isSplitMode());
         settings.setValue("recordAtLaunch", recorder.isRecordAtLaunch());
+        settings.setValue("preRoll", recorder.isPreRoll());
         settings.setValue("processCmdLine", recorder.getProcessCmdLine());
         settings.setValue("connection1", recorder.getConnection(0));
         settings.setValue("connection2", recorder.getConnection(1));
@@ -182,6 +185,7 @@ int main(int argc, char *argv[])
     parser.addOption(QCommandLineOption(QStringList() << "d" << "delay", application.translate("main","Pause activation delay in seconds."), "delay"));
     parser.addOption(QCommandLineOption(QStringList() << "s" << "split", application.translate("main","Split files mode.")));
     parser.addOption(QCommandLineOption(QStringList() << "r" << "record", application.translate("main","Record at launch.")));
+    parser.addOption(QCommandLineOption("pre-roll", application.translate("main","Record pre-roll (10s).")));
     parser.addOption(QCommandLineOption("dir", application.translate("main","Output directory."), "dirpath"));
     parser.addOption(QCommandLineOption("pcmd", application.translate("main","Post process command line."), "cmdline"));
     parser.addOption(QCommandLineOption("connection1", application.translate("main","Connection string channel 1 (JACK backend only)."), "connection"));

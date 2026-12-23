@@ -44,6 +44,10 @@
         <translation>Aufnahme Verzögerung (s)</translation>
     </message>
     <message>
+        <source>Pre-roll (10s)</source>
+        <translation>Voraufnahme (10s)</translation>
+    </message>
+    <message>
         <source>Post processing</source>
         <translation>Nachbearbeitung</translation>
     </message>

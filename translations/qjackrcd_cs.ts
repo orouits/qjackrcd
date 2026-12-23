@@ -52,6 +52,10 @@
         <translation>Zpoždění spuštění (s)</translation>
     </message>
     <message>
+        <source>Pre-roll (10s)</source>
+        <translation>Předběžný záznam (10s)</translation>
+    </message>
+    <message>
         <source>Custom</source>
         <translation>Vlastní</translation>
     </message>

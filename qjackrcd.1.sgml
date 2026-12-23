@@ -55,6 +55,7 @@
       <arg><option>-a,--audio-backend <replaceable>backend</replaceable></option></arg>
       <arg><option>-s,--split</option></arg>
       <arg><option>-r,--record</option></arg>
+      <arg><option>--pre-roll</option></arg>
       <arg><option>--dir <replaceable>dirpath</replaceable></option></arg>
       <arg><option>--pcmd <replaceable>command</replaceable></option></arg>
       <arg><option>--connection1 <replaceable>connection</replaceable></option></arg>
@@ -213,6 +214,14 @@
         <listitem>
           <para>Activate recording at launch. By default, recording is not activated at launch.
           The effective status at launch may be in pause mode if the input signal is considerred as a silence.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><option>--pre-roll</option>
+        </term>
+        <listitem>
+          <para>Prepend up to 10 seconds of audio captured before recording starts to the recording file.
+          Only the audio actually available in the history buffer is written. Disabled by default.</para>
         </listitem>
       </varlistentry>
       <varlistentry>

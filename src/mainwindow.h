@@ -63,6 +63,7 @@ private slots:
     void on_pauseLevelSpin_valueChanged(double value);
     void on_pauseDelaySpin_valueChanged(double value);
     void on_recButton_clicked();
+    void on_pausePreRollCheck_stateChanged(int value);
     void on_pauseSplitCheck_stateChanged(int value);
     void on_postActionCombo_currentIndexChanged(int index);
     void on_postCmdEdit_textChanged(const QString &text);
