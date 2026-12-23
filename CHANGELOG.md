@@ -1,16 +1,17 @@
 # CHANGELOG
 
-- UPD: QT migration to QT6 (no QT5 support)
-- UPD: migration to CMake
+- QT migration to QT6 (no QT5 support)
+- Migration of thebuild system to CMake
+- Native support of PipeWire new audio service (jack still supported)
 
 ## Release 1.2.3
 
-- FIX: translate files ,pt compiled by make with 1.2.2
+- FIX: translate files not compiled by make with 1.2.2 #8
 
 ## Release 1.2.2
 
-- FIX: initital window size too short
-- ADD: new recorded time indicators
+- FIX: initital window size too short #6
+- new recorded time indicators #1
 
 ## Release 1.2.1
 
@@ -18,20 +19,73 @@
 
 ## Release 1.2.0
 
-- Imported from SOURCEFORGE
+- FIX: conflicts between jack transport and record at launch feature in some cases.
+- FIX: internal recording buffer size not adjusted (too long).
+- Add recorded size indicators in status bar
+- Add command line parser with all options
+- Add a console mode only (no GUI) for automation purpose
+- Add a man page with all options decribed.
 
 ## Release 1.1.2
 
-- Imported from SOURCEFORGE
+- Add an option to be in record state at launch time
 
 ## Release 1.1.1
 
-- Imported from SOURCEFORGE
+- QT5 5.3 back compatibility for debian Jessie
+- FR translation fixes from trebmuh@tuxfamily.org
 
 ## Release 1.1.0
 
-- Imported from SOURCEFORGE
+- QT5 upgrade
+- Output directory choice
+- Jack options
 
 ## Release 1.0.6
 
-- Imported from SOURCEFORGE
+- German translation from Michael Dahms
+
+## Release 1.0.5
+
+- FIX:No translation when installed from source in /usr/local
+- Do not put Doxygen "docs" target mandatory
+- Store/Try to restore last jack connections at launch
+- Default delay is 3 seconds
+
+## Release 1.0.4
+
+- Czech translation from "Pavel Fric"
+- Doxygen documentation (docs subdir)
+- Refactor build, build subdir with intermediate build files
+- Refactor dist (renamed in publish) with only one tar.gz file with sources and last build and doc files
+- Integration of SVN tags in Doxygen doc.
+
+## Release 1.0.3
+
+- FIX: translations in /usr/share/qjackrcd/locale directory by default
+- Desktop file from "speps"
+- Italian translation from "speps"
+
+## Release 1.0.2
+
+- FIX: on_timer slot warning message
+- Auto connection to registered new jack ports (if no connections) to make recording ready to use when a jack player is launched
+- Minimal documentation and code comments
+
+## Release 1.0.1
+
+- FIX: IO file write outside RT jack call (Recorder thread + ringbuffer + mutex)
+- FIX: Bad overlaped signal after several seconds due to ringbuffer full on eeepc when fs sync
+- FR / EN translation activation
+- Persist configuration in QT standard application settings
+- Automatic jackd launch if not actived
+- Jack shutdown listening (exit)
+- Suppress pprocessor and integrate it into recorder class
+
+## Release 1.0.0
+
+- First draft with IO calls inside jack callback (bad)
+- Auto pause activation on DB threshold and delay
+- Optional split files if pause
+- Background post processing
+- Jack transport listening (start/stop)
