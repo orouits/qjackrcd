@@ -1,15 +1,6 @@
 # qjackrcd — project instructions
 
-QJackRcd is a simple QT application to record sound input (use it with QJackCtl/Cadence/...).
-- The initial goal of this project is to record from an old tape, with an automatic split/pause feature when you are away.
-- Another goal is to have a little tool ready to use with a minimum of configuration for simple stereo recording needs.
-
-Main features:
-- It manages natively silence by threshold and delay.
-- Silence event can be used to pause the record or to split files by closing the current record and opening a new one.
-- Optionally QJackRcd is enable to post-process each file record at closure in background mode. The command is a simple bash command.
-
-Made with QTCreator, it depends on jack, sndfile and QT libraries.
+- see README.md
 
 ## Layout
 
@@ -34,14 +25,14 @@ Made with QTCreator, it depends on jack, sndfile and QT libraries.
 
 ## Design choices
 
-- Internal loosely coupling principles are important
-- There is clear separation between the GUI classes (MainConsole, MainWindow, QJRMeter ...) and the engine classes (Recorder) which is iportant for loosely coupling, maintenance and evolutions.
-- The main function creates the GUI and the Recorder, the GUI interract with the Recoder interface.
-- There is a clear separation between real time and non-realtime threads for stability and performance.
+- Internal loosely coupling principles.
+- Clear separation between GUI classes (MainConsole, MainWindow, QJRMeter ...) and the engine classes (Recorder).
+- Clear separation between real time and non-realtime threads for stability and performance.
   - the realtime sound ringbuffer aquisition thread
-  - the non-realtime disk/IO thread
-  - the optional external post processes
-- currently native jack integration
+  - the non-realtime disk/IO / preroll thread
+  - the non-realtime external post processes (fire & forget)
+- The main function creates the GUI the Recorder and the audio backend, the GUI interract with the Recoder interface.
+
 
 ## Functional choices
 
