@@ -68,8 +68,8 @@ private slots:
     void on_postCmdEdit_textChanged(const QString &text);
 
     void onRecorderStatusChanged();
-    void on_optJkAutoCheck_stateChanged(int value);
-    void on_optJktransCheck_stateChanged(int value);
+    void on_optAutoConnectCheck_stateChanged(int value);
+    void on_optTransportCheck_stateChanged(int value);
     void on_optOutputDirEdit_textChanged(const QString &text);
     void on_optOutputDirButton_clicked();
     void on_optRecordAtLaunchCheck_stateChanged(int arg1);

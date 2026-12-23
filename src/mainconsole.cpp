@@ -35,16 +35,17 @@ MainConsole::MainConsole(Recorder *recorder, QObject *parent) : QObject(parent),
 
     qout << application->applicationName() << " " << tr("running in console mode") << Qt::endl;
     qout << tr("Congiguration:") << Qt::endl;
+    qout << "audioBackend" << "\t" << recorder->getBackendName() << Qt::endl;
     qout << "pauseLevel(DB)" << "\t" << recorder->getPauseLevel() << Qt::endl;
     qout << "pauseDelay(sec)" << "\t" << recorder->getPauseActivationDelay() << Qt::endl;
     qout << "splitMode" << "\t" << toBoolText(recorder->isSplitMode()) << Qt::endl;
     qout << "recordAtLaunch" << "\t" << toBoolText(recorder->isRecordAtLaunch()) << Qt::endl;
-    qout << "connections1" << "\t" << recorder->getJackCns1() << Qt::endl;
-    qout << "connections2" << "\t" << recorder->getJackCns2() << Qt::endl;
+    qout << "connection1" << "\t" << recorder->getConnection(0) << Qt::endl;
+    qout << "connection2" << "\t" << recorder->getConnection(1) << Qt::endl;
     qout << "outputDir" << "\t" << recorder->getOutputDir().absolutePath() << Qt::endl;
     qout << "processCmdLine" << "\t" << recorder->getProcessCmdLine() << Qt::endl;
-    qout << "jackAutoMode" << "\t" << toBoolText(recorder->isJackAutoMode()) << Qt::endl;
-    qout << "jackTransMode" << "\t" << toBoolText(recorder->isJackTransMode()) << Qt::endl;
+    qout << "autoConnect" << "\t" << toBoolText(recorder->isAutoConnect()) << Qt::endl;
+    qout << "transportEnabled" << "\t" << toBoolText(recorder->isTransportEnabled()) << Qt::endl;
 
     connect(recorder, SIGNAL(statusChanged()), this, SLOT(onRecorderStatusChanged()));
     connect(&qinNotifier, SIGNAL(activated(int)), this, SLOT(onInput()));

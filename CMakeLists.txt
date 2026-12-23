@@ -13,19 +13,27 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 include(GNUInstallDirs)
 
-# Qt6
+# Qt6, jack, PipeWire and sndfile
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Widgets)
+find_package(Threads REQUIRED)
 
-# jack and sndfile
 find_path(JACK_INCLUDE_DIR jack/jack.h)
 find_library(JACK_LIBRARY jack)
 find_path(SNDFILE_INCLUDE_DIR sndfile.h)
 find_library(SNDFILE_LIBRARY sndfile)
+find_path(PIPEWIRE_INCLUDE_DIR pipewire/pipewire.h PATH_SUFFIXES pipewire-0.3)
+find_path(SPA_INCLUDE_DIR spa/param/param.h PATH_SUFFIXES spa-0.2)
+find_library(PIPEWIRE_LIBRARY pipewire-0.3)
 if(NOT JACK_INCLUDE_DIR OR NOT JACK_LIBRARY OR NOT SNDFILE_INCLUDE_DIR OR NOT SNDFILE_LIBRARY)
     message(FATAL_ERROR "jack and sndfile development packages are required")
 endif()
+if(NOT PIPEWIRE_INCLUDE_DIR OR NOT SPA_INCLUDE_DIR OR NOT PIPEWIRE_LIBRARY)
+    message(FATAL_ERROR "PipeWire development package (libpipewire-0.3-dev) is required")
+endif()
 
 set(SOURCES
+    src/jackbackend.cpp
+    src/pipewirebackend.cpp
     src/main.cpp
     src/mainconsole.cpp
     src/mainwindow.cpp
@@ -34,6 +42,10 @@ set(SOURCES
 )
 
 set(HEADERS
+    src/audiobackend.h
+    src/audioringbuffer.h
+    src/jackbackend.h
+    src/pipewirebackend.h
     src/mainconsole.h
     src/mainwindow.h
     src/qjrmeter.h
@@ -51,13 +63,17 @@ target_include_directories(qjackrcd PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
     ${JACK_INCLUDE_DIR}
     ${SNDFILE_INCLUDE_DIR}
+    ${PIPEWIRE_INCLUDE_DIR}
+    ${SPA_INCLUDE_DIR}
 )
 
 target_link_libraries(qjackrcd PRIVATE
     Qt6::Core
     Qt6::Gui
     Qt6::Widgets
+    Threads::Threads
     ${JACK_LIBRARY}
+    ${PIPEWIRE_LIBRARY}
     ${SNDFILE_LIBRARY}
 )
 

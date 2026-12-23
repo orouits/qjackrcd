@@ -108,11 +108,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Enable jack auto connect</source>
+        <source>Enable auto connect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Enable jack transport</source>
+        <source>Enable transport</source>
         <translation type="unfinished"></translation>
     </message>
 </context>

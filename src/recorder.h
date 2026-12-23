@@ -27,15 +27,16 @@
 #ifndef RECORDER_H
 #define RECORDER_H
 
-#include <jack/jack.h>
-#include <jack/ringbuffer.h>
+#include "audiobackend.h"
 #include <sndfile.h>
 #include <QString>
 #include <QThread>
 #include <QMutex>
 #include <QWaitCondition>
-#include <QQueue>
 #include <QDir>
+#include <memory>
+
+class AudioRingBuffer;
 
 /**
 * @class Recorder
@@ -46,8 +47,10 @@ class Recorder: public QThread
 {
     Q_OBJECT
 
-    QString jackName;
-    QQueue<jack_port_id_t> jackPortRegQueue;
+    std::unique_ptr<AudioBackend> backend;
+    std::unique_ptr<AudioRingBuffer> ringBuffer;
+    QString recorderName;
+    QString errorString;
 
     SNDFILE *sndFile;
     float *currentBuffer;
@@ -64,20 +67,13 @@ class Recorder: public QThread
     QMutex dataReadyMutex;
     QWaitCondition dataReady;
 
-    jack_client_t *jackClient;
-    jack_ringbuffer_t *jackRingBuffer;
-    jack_port_t *jackInputPort1;
-    jack_port_t *jackInputPort2;
-
     float pauseLevel;
     int pauseActivationMax;
     int pauseActivationDelay;
     int pauseActivationCount;
     bool splitMode;
     bool recordAtLaunch;
-    bool jackAutoMode;
-    bool jackTransMode;
-    bool jackTransFirstInvocation;
+    bool transportFirstInvocation;
     QDir outputDir;
 
     float leftLevel;
@@ -104,9 +100,9 @@ class Recorder: public QThread
     void fadeoutAlternateBuffer();
     void fadeinAlternateBuffer();
 
-    void checkJackAutoConnect();
-    QString getJackConnections(jack_port_t* jackPort);
-    void setJackConnections(QString cnxLine, jack_port_t* jackPort);
+    void onAudio(const float *left, const float *right, uint32_t nframes);
+    bool onTransport(bool running);
+    void onShutdown();
 
 protected:
 
@@ -117,26 +113,23 @@ protected:
 
 public:
 
-    Recorder(QString jackName);
+    Recorder(std::unique_ptr<AudioBackend> backend, const QString &name);
     ~Recorder();
 
-    int jackProcess(jack_nframes_t nframes);
-    int jackSync(jack_transport_state_t state, jack_position_t *pos);
-    void jackPortReg(jack_port_id_t port_id, int reg);
-    void jackShutdown();
+    bool startBackend();
+    QString getLastError() const { return errorString; }
 
-    QString getJackCns1() {return getJackConnections(jackInputPort1);}
-    QString getJackCns2() {return getJackConnections(jackInputPort2);}
-    void setJackCns1(QString cns) {setJackConnections(cns, jackInputPort1);}
-    void setJackCns2(QString cns) {setJackConnections(cns, jackInputPort2);}
-    void setJackAutoMode(bool val) { jackAutoMode = val; }
-    bool isJackAutoMode() { return jackAutoMode; }
-    void setJackTransMode(bool val) { jackTransMode = val; }
-    bool isJackTransMode() { return jackTransMode; }
+    QString getConnection(int channel) { return backend->getConnection(channel); }
+    void setConnection(int channel, const QString &cns) { backend->setConnection(channel, cns); }
+    void setAutoConnect(bool val) { backend->setAutoConnect(val); }
+    bool isAutoConnect() { return backend->isAutoConnect(); }
+    void setTransportEnabled(bool val) { backend->setTransportEnabled(val); }
+    bool isTransportEnabled() { return backend->isTransportEnabled(); }
     void setOutputDir(QDir dir) {outputDir = dir;}
     QDir getOutputDir() {return outputDir;}
 
-    QString getJackName() {return jackName; }
+    QString getBackendName() const { return backend->name(); }
+    QString getRecorderName() {return recorderName; }
     bool isShutdown() { return shutdown; }
     bool isRecordEnabled();
     void setRecording(bool value) { recording = value; }

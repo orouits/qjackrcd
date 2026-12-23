@@ -31,6 +31,7 @@
 #include <sys/types.h>
 #include <pwd.h>
 #include "recorder.h"
+#include "audioringbuffer.h"
 
 #include <QtGlobal>
 #include <QWaitCondition>
@@ -47,11 +48,9 @@
 // Internal defines
 //=============================================================================
 
-#define RCD_JK_INPUT_PORTNAME_1 "record_1"
-#define RCD_JK_INPUT_PORTNAME_2 "record_2"
-
 #define RCD_WAIT_TIMEOUT_MS 1000
 #define RCD_SIG_CHANGE_COUNT 4
+#define RCD_DEFAULT_SAMPLE_RATE 48000
 
 #define RCD_VALUE_SIZE sizeof(float)
 #define RCD_BUFFER_FRAMES 1024 // 1024 stereo frames
@@ -60,52 +59,26 @@
 
 #define RCD_RINGBUFFER_FRAMES (64*1024)
 #define RCD_RINGBUFFER_VALUES (2 * RCD_RINGBUFFER_FRAMES) // 2 channels per frame
-#define RCD_RINGBUFFER_SIZE (RCD_RINGBUFFER_VALUES * RCD_VALUE_SIZE)
-
-//=============================================================================
-// Jack callback to object calls
-//=============================================================================
-
-int jack_process (jack_nframes_t nframes, void *recorder)
-{
-    return ((Recorder*)recorder)->jackProcess(nframes);
-}
-
-int jack_sync (jack_transport_state_t state, jack_position_t *pos, void *recorder)
-{
-    return ((Recorder*)recorder)->jackSync(state, pos);
-}
-
-void jack_portreg (jack_port_id_t port_id, int reg, void *recorder)
-{
-    ((Recorder*)recorder)->jackPortReg(port_id, reg);
-}
-
-void jack_shutdown (void *recorder)
-{
-    ((Recorder*)recorder)->jackShutdown();
-}
 
 //=============================================================================
 // Recorder cont/dest methods
 //=============================================================================
 
-Recorder::Recorder(QString jackName)
+Recorder::Recorder(std::unique_ptr<AudioBackend> backend, const QString &name)
+    : backend(std::move(backend)), recorderName(name)
 {
     // variables inititalisation (and default values).
-    this->jackName = jackName;
     sndFile = NULL;
     outputDir = QDir::home();
     currentFilePath = "";
     processFilePath = "";
     processCmdLine = "";
     overruns = 0;
+    sampleRate = RCD_DEFAULT_SAMPLE_RATE;
     pauseActivationMax = 0;
     pauseActivationCount = pauseActivationMax + 1;
     shutdown = false;
-    jackTransMode = true;
-    jackTransFirstInvocation = true;
-    jackAutoMode = true;
+    transportFirstInvocation = true;
     recordAtLaunch = false;
     recording = false;
     splitMode = false;
@@ -117,108 +90,94 @@ Recorder::Recorder(QString jackName)
     totalRecordSize = 0;
     currentRecordSize = 0;
 
-    if ((jackClient = jack_client_open(jackName.toLatin1(), jack_options_t(JackNullOption | JackUseExactName), 0)) == 0) {
-        throw "Can't start or connect to jack server";
-    }
+    this->backend->setAudioCallback(
+                [this](const float *left, const float *right, uint32_t nframes) {
+        onAudio(left, right, nframes);
+    });
+    this->backend->setTransportCallback(
+                [this](bool running) {
+        return onTransport(running);
+    });
+    this->backend->setShutdownCallback(
+                [this]() {
+        onShutdown();
+    });
 
-    sampleRate = jack_get_sample_rate(jackClient);
-
-    jackInputPort1 = jack_port_register (jackClient, RCD_JK_INPUT_PORTNAME_1, JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
-    jackInputPort2 = jack_port_register (jackClient, RCD_JK_INPUT_PORTNAME_2, JACK_DEFAULT_AUDIO_TYPE, JackPortIsInput, 0);
-
-    jack_set_process_callback(jackClient, jack_process, this);
-    jack_set_sync_callback(jackClient, jack_sync, this);
-    jack_on_shutdown (jackClient, jack_shutdown, this);
-    jack_set_port_registration_callback(jackClient, jack_portreg, this);
-
-    jackRingBuffer = jack_ringbuffer_create(RCD_RINGBUFFER_SIZE);
-    jack_ringbuffer_reset(jackRingBuffer);
+    ringBuffer = std::make_unique<AudioRingBuffer>(RCD_RINGBUFFER_VALUES);
 
     currentBuffer = new float[RCD_BUFFER_VALUES];
     memset(currentBuffer, 0, RCD_BUFFER_SIZE);
 
     alternateBuffer = new float[RCD_BUFFER_VALUES];
     memset(alternateBuffer, 0, RCD_BUFFER_SIZE);
-
-    // start jack client
-    jack_activate(jackClient);
 }
 
 Recorder::~Recorder()
 {
     setShutdown(true);
-    // wait for recorder thread shutdown
-    wait(RCD_WAIT_TIMEOUT_MS);
+    dataReadyMutex.lock();
+    dataReady.wakeAll();
+    dataReadyMutex.unlock();
 
-    // stop jack client
-    jack_deactivate(jackClient);
+    // wait for recorder thread shutdown
+    wait();
+
+    // stop audio backend
+    backend->stop();
 
     // free / close objects
-    if (currentBuffer) delete currentBuffer;
-    if (alternateBuffer) delete alternateBuffer;
-    if (jackRingBuffer) jack_ringbuffer_free(jackRingBuffer);
-    if (jackClient) jack_client_close(jackClient);
+    delete[] currentBuffer;
+    delete[] alternateBuffer;
 }
 
 //=============================================================================
-// Recorder jack methods
+// Recorder backend methods
 //=============================================================================
 
-int Recorder::jackSync(jack_transport_state_t state, jack_position_t *pos)
+bool Recorder::startBackend()
 {
-    // at launch, Jack sends its transport state.
-    // this conflicts with recordAtLaunch feature.
-    // jackTransFirstInvocation is here to avoid this issue.
-    if (isJackTransMode() && (!jackTransFirstInvocation || !isRecordAtLaunch())) {
-        setRecording(state != JackTransportStopped);
+    errorString.clear();
+    if (!backend->start()) {
+        errorString = backend->lastError();
+        return false;
     }
-    jackTransFirstInvocation = false;
-    return isRecordEnabled();
+    const int rate = backend->sampleRate();
+    sampleRate = rate > 0 ? rate : RCD_DEFAULT_SAMPLE_RATE;
+    return true;
 }
 
-int Recorder::jackProcess(jack_nframes_t nframes)
+void Recorder::onAudio(const float *left, const float *right, uint32_t nframes)
 {
-    int rc = 0;
+    if (left == nullptr || right == nullptr || nframes == 0)
+        return;
 
-    jack_default_audio_sample_t *in1 =(jack_default_audio_sample_t *)jack_port_get_buffer (jackInputPort1, nframes);
-    jack_default_audio_sample_t *in2 =(jack_default_audio_sample_t *)jack_port_get_buffer (jackInputPort2, nframes);
-
-    // the ringbuffer will transmit data to reorder thread (non RT)
-    size_t rbspace = jack_ringbuffer_write_space(jackRingBuffer);
-
-    if (rbspace < (2*nframes*RCD_VALUE_SIZE)) {
+    // the ringbuffer will transmit data to recorder thread (non RT)
+    if (!ringBuffer->writeStereo(left, right, nframes)) {
         // the ringbuffer is full, IO thread is too late because of IO locks or overloading
         overruns++;
-        rc = 1;
+        return;
     }
-    else {
-        // tmp value to be shure of data convertion
-        float value;
 
-        // write interlived stereo data into the ringbuffer
-        for(jack_nframes_t i = 0; i < nframes; i++) {
-            value = in1[i];
-            jack_ringbuffer_write (jackRingBuffer, (const char *)(&value), RCD_VALUE_SIZE);
-            value = in2[i];
-            jack_ringbuffer_write (jackRingBuffer, (const char *)(&value), RCD_VALUE_SIZE);
-        }
-    }
     // wakeup recorder thread because there is data to process
     if (dataReadyMutex.tryLock()) {
         dataReady.wakeAll();
         dataReadyMutex.unlock();
     }
-    return rc;
 }
 
-void Recorder::jackPortReg(jack_port_id_t port_id, int reg) {
-    if (isJackAutoMode() && reg) {
-        // if a port is registerred, its ID is put in queue for processing by the recorder thread
-        jackPortRegQueue.enqueue(port_id);
+bool Recorder::onTransport(bool running)
+{
+    // at launch, Jack sends its transport state.
+    // this conflicts with recordAtLaunch feature.
+    // transportFirstInvocation is here to avoid this issue.
+    if (backend->isTransportEnabled() && (!transportFirstInvocation || !isRecordAtLaunch())) {
+        setRecording(running);
     }
+    transportFirstInvocation = false;
+    return isRecordEnabled();
 }
 
-void Recorder::jackShutdown()
+void Recorder::onShutdown()
 {
     setShutdown(true);
 }
@@ -262,14 +221,26 @@ void Recorder::run()
     // initial signal for listeners
     emit statusChanged();
 
+    dataReadyMutex.lock();
+
     // the main loop (while shutdown state is off)
     while (!isShutdown()) {
+        dataReadyMutex.unlock();
 
-        // check if therre is some things to do about registration ports (queue not empty)
-        checkJackAutoConnect();
+        // check if there is some things to do about backend events
+        backend->processEvents();
+
+        // update sample rate if it was not known at backend start (PipeWire without link)
+        if (!isFile()) {
+            const int backendRate = backend->sampleRate();
+            if (backendRate > 0 && backendRate != sampleRate) {
+                sampleRate = backendRate;
+                computePauseActivationMax();
+            }
+        }
 
         // while ringbuffer has data.
-        while (jack_ringbuffer_read_space(jackRingBuffer) >= RCD_BUFFER_SIZE) {
+        while (ringBuffer->readSpace() >= RCD_BUFFER_VALUES) {
 
             // switch alternate to current buffer and clean it
             switchBuffer();
@@ -327,14 +298,16 @@ void Recorder::run()
             }
             else loopCounter++;
         }
-        // wait for new data
-        dataReady.wait(&dataReadyMutex, RCD_WAIT_TIMEOUT_MS);
+
+        dataReadyMutex.lock();
+        if (!isShutdown() && ringBuffer->readSpace() < RCD_BUFFER_VALUES)
+            dataReady.wait(&dataReadyMutex, RCD_WAIT_TIMEOUT_MS);
     }
+
+    dataReadyMutex.unlock();
 
     // to be shure that file is closed
     closeFile();
-
-    dataReadyMutex.unlock();
 }
 
 void Recorder::computePauseActivationMax() {
@@ -374,7 +347,7 @@ void Recorder::computeDiskSpace() {
 
 void Recorder::computeFilePath() {
     currentFilePath = outputDir.absoluteFilePath(
-                jackName.toLower()
+                recorderName.toLower()
                 + "-" + QDateTime::currentDateTime().toString("yyyy-MM-ddThh-mm-ss")
                 + ".wav" );
 }
@@ -418,7 +391,7 @@ void Recorder::switchBuffer() {
 
 void Recorder::readCurrentBuffer() {
     // read ringbuffer
-    jack_ringbuffer_read(jackRingBuffer, (char*)(currentBuffer), RCD_BUFFER_SIZE);
+    ringBuffer->read(currentBuffer, RCD_BUFFER_VALUES);
 }
 
 void Recorder::writeAlternateBuffer() {
@@ -464,38 +437,3 @@ void Recorder::processFile()
         processFilePath = currentFilePath;
     }
 }
-
-QString Recorder::getJackConnections(jack_port_t* jackPort) {
-    const char** connections = NULL;
-    QString result = "";
-    if ((connections = jack_port_get_all_connections (jackClient, jackPort)) != NULL) {
-        for (int i = 0; connections[i]; i++) {
-            result += QString(connections[i]) + ";";
-            //printf ("%s\n", connections[i]);
-        }
-        jack_free ((void*)connections);
-    }
-    return result;
-}
-
-void Recorder::setJackConnections(QString cnxLine, jack_port_t* jackPort) {
-    QStringList strList = cnxLine.split(';', Qt::SkipEmptyParts);
-    for (int i = 0; i < strList.count() ; i++) {
-        jack_connect(jackClient, strList.at(i).toLocal8Bit().constData(), jack_port_name(jackPort) );
-    }
-}
-
-
-void Recorder::checkJackAutoConnect() {
-    while (!jackPortRegQueue.empty()) {
-        jack_port_t* port = jack_port_by_id(jackClient, jackPortRegQueue.dequeue());
-        if (jack_port_flags(port) & JackPortIsOutput) {
-            QString portName = jack_port_name(port);
-            if (jack_port_connected(jackInputPort1) == 0)
-                jack_connect(jackClient, portName.toLatin1().constData(), jack_port_name(jackInputPort1) );
-            else if (jack_port_connected(jackInputPort2) == 0)
-                jack_connect(jackClient, portName.toLatin1().constData(), jack_port_name(jackInputPort2) );
-        }
-    }
-}
-

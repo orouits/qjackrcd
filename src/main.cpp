@@ -27,25 +27,30 @@
 /**
 * @mainpage
 *
-* QJackRcd is a simple QT application to record JACK server outputs (use it with QJackCtl)
+* QJackRcd is a simple QT application to record PipeWire or JACK server outputs (use it with qpwgraph/QJackCtl/Cadence/...)
 *
 * The initial goal of this project is to record from an old tape, with an automatic split/pause feature when you are away. Another goal is to have a litle tool ready to use with a minimum of configuration for simple stereo recording needs.
 * It manages natively silence by threshold and activation time. Silence event can be used to pause the record or to split files by closing the current record and opening a new one.
 * Optionaly QJackRcd is enable to post-process each file record at closure in background mode. the command is a simple bash command.
 *
-* It depends on jack, sndfile and Qt6 libraries.
+* It depends on jack, pipewire, sndfile and Qt6 libraries.
 */
 #include "mainwindow.h"
 #include "mainconsole.h"
+#include "audiobackend.h"
+#include "jackbackend.h"
+#include "pipewirebackend.h"
 #include <QApplication>
 #include <QLocale>
 #include <QTranslator>
 #include <QSettings>
 #include <QCommandLineParser>
+#include <QDebug>
+#include <memory>
 
-#define RCD_APP_NAME "qjackrcd" // Name of the recorder instance used in jack client name
+#define RCD_APP_NAME "qjackrcd" // Name of the recorder instance used in application name
 #define RCD_APP_VERSION "1.1" // Version of recorder application
-#define RCD_JK_NAME "QJackRcd" // Name of the recorder instance used in jack client name
+#define RCD_AUDIO_BACKEND_NAME "QJackRcd" // Name of the recorder instance used in audio backend client name
 
 //=============================================================================
 // Settings methods
@@ -60,10 +65,10 @@ void readSettings(Recorder &recorder, QSettings &settings, QCommandLineParser &p
         recorder.setSplitMode(settings.value("splitMode", false).toBool());
         recorder.setRecordAtLaunch(settings.value("recordAtLaunch", false).toBool());
         recorder.setProcessCmdLine(settings.value("processCmdLine", "").toString());
-        recorder.setJackCns1(settings.value("jackCns1", "").toString());
-        recorder.setJackCns2(settings.value("jackCns2", "").toString());
-        recorder.setJackAutoMode(settings.value("jackAuto", true).toBool());
-        recorder.setJackTransMode(settings.value("jackTrans", true).toBool());
+        recorder.setConnection(0, settings.value("connection1", "").toString());
+        recorder.setConnection(1, settings.value("connection2", "").toString());
+        recorder.setAutoConnect(settings.value("autoConnect", true).toBool());
+        recorder.setTransportEnabled(settings.value("transportEnabled", true).toBool());
         recorder.setOutputDir(QDir(settings.value("outputDir", QDir::home().absolutePath()).toString()));
         settings.endGroup();
     }
@@ -74,28 +79,57 @@ void readSettings(Recorder &recorder, QSettings &settings, QCommandLineParser &p
     if (parser.isSet("r")) recorder.setRecordAtLaunch(true);
     if (parser.isSet("dir")) recorder.setOutputDir(QDir(parser.value("dir")));
     if (parser.isSet("pcmd")) recorder.setProcessCmdLine(parser.value("pcmd"));
-    if (parser.isSet("jack-cns1")) recorder.setJackCns1(parser.value("jack-cns1"));
-    if (parser.isSet("jack-cns2")) recorder.setJackCns1(parser.value("jack-cns2"));
-    if (parser.isSet("jack-auto")) recorder.setJackAutoMode(true);
-    if (parser.isSet("jack-trans")) recorder.setJackTransMode(true);
+    if (parser.isSet("connection1")) recorder.setConnection(0, parser.value("connection1"));
+    if (parser.isSet("connection2")) recorder.setConnection(1, parser.value("connection2"));
+    if (parser.isSet("auto-connect")) recorder.setAutoConnect(true);
+    if (parser.isSet("transport-enabled")) recorder.setTransportEnabled(true);
 }
 
 void writeSettings(Recorder &recorder, QSettings &settings, QCommandLineParser &parser)
 {
     if (!parser.isSet("no-settings")) {
         settings.beginGroup("Recorder");
+        settings.setValue("audioBackend", recorder.getBackendName());
         settings.setValue("pauseLevel", recorder.getPauseLevel());
         settings.setValue("pauseActivationDelay", recorder.getPauseActivationDelay());
         settings.setValue("splitMode", recorder.isSplitMode());
         settings.setValue("recordAtLaunch", recorder.isRecordAtLaunch());
         settings.setValue("processCmdLine", recorder.getProcessCmdLine());
-        settings.setValue("jackCns1", recorder.getJackCns1());
-        settings.setValue("jackCns2", recorder.getJackCns2());
-        settings.setValue("jackAuto", recorder.isJackAutoMode());
-        settings.setValue("jackTrans", recorder.isJackTransMode());
+        settings.setValue("connection1", recorder.getConnection(0));
+        settings.setValue("connection2", recorder.getConnection(1));
+        settings.setValue("autoConnect", recorder.isAutoConnect());
+        settings.setValue("transportEnabled", recorder.isTransportEnabled());
         settings.setValue("outputDir", recorder.getOutputDir().absolutePath());
         settings.endGroup();
     }
+}
+
+QString resolveBackendName(QSettings &settings, QCommandLineParser &parser)
+{
+    if (parser.isSet("a")) {
+        const QString name = parser.value("a").trimmed().toLower();
+        if (name == "jack" || name == "pipewire")
+            return name;
+        qCritical().noquote() << "Invalid audio backend:" << parser.value("a")
+                              << "(expected 'jack' or 'pipewire')";
+        return QString();
+    }
+
+    if (parser.isSet("no-settings"))
+        return QStringLiteral("pipewire");
+
+    settings.beginGroup("Recorder");
+    QString name = settings.contains("audioBackend")
+            ? settings.value("audioBackend").toString().trimmed().toLower()
+            : QStringLiteral("pipewire");
+    settings.endGroup();
+
+    if (name != "jack" && name != "pipewire") {
+        qWarning().noquote() << "Invalid stored audio backend:" << name
+                             << "- using 'pipewire'";
+        name = QStringLiteral("pipewire");
+    }
+    return name;
 }
 
 //=============================================================================
@@ -138,21 +172,22 @@ int main(int argc, char *argv[])
 
     // CLI && Settings
     QCommandLineParser parser;
-    parser.setApplicationDescription("Jack simple stereo recorder");
+    parser.setApplicationDescription("Simple stereo recorder for PipeWire and JACK");
     parser.addHelpOption();
     parser.addVersionOption();
 
     parser.addOption(QCommandLineOption(QStringList() << "c" << "config", application.translate("main","Show config.")));
+    parser.addOption(QCommandLineOption(QStringList() << "a" << "audio-backend", application.translate("main","Audio backend (pipewire recommended; jack for compatibility)."), "backend"));
     parser.addOption(QCommandLineOption(QStringList() << "l" << "level", application.translate("main","Pause level in db."), "level"));
     parser.addOption(QCommandLineOption(QStringList() << "d" << "delay", application.translate("main","Pause activation delay in seconds."), "delay"));
     parser.addOption(QCommandLineOption(QStringList() << "s" << "split", application.translate("main","Split files mode.")));
     parser.addOption(QCommandLineOption(QStringList() << "r" << "record", application.translate("main","Record at launch.")));
     parser.addOption(QCommandLineOption("dir", application.translate("main","Output directory."), "dirpath"));
     parser.addOption(QCommandLineOption("pcmd", application.translate("main","Post process command line."), "cmdline"));
-    parser.addOption(QCommandLineOption("jack-cns1", application.translate("main","Connections string channel 1."), "connections"));
-    parser.addOption(QCommandLineOption("jack-cns2", application.translate("main","Connections string channel 2."), "connections"));
-    parser.addOption(QCommandLineOption("jack-auto", application.translate("main","Auto connect new jack ports.")));
-    parser.addOption(QCommandLineOption("jack-trans", application.translate("main","Process jack transport events.")));
+    parser.addOption(QCommandLineOption("connection1", application.translate("main","Connection string channel 1 (JACK backend only)."), "connection"));
+    parser.addOption(QCommandLineOption("connection2", application.translate("main","Connection string channel 2 (JACK backend only)."), "connection"));
+    parser.addOption(QCommandLineOption("auto-connect", application.translate("main","Enable auto connection (JACK: new clients; PipeWire: default source).")));
+    parser.addOption(QCommandLineOption("transport-enabled", application.translate("main","Enable transport synchronization (JACK backend only).")));
 
     //parser.addOption(QCommandLineOption("exit-on-pause", application.translate("main","Exit the application at the first pause.")));
     //parser.addOption(QCommandLineOption("exit-on-time", application.translate("main","Exit the application after a delay in seconds."), "delay"));
@@ -165,9 +200,24 @@ int main(int argc, char *argv[])
 
     QSettings settings(application.applicationName(), application.applicationName());
 
-    // Recorder
-    Recorder recorder(RCD_JK_NAME);
+    // Recorder backend selection
+    const QString backendName = resolveBackendName(settings, parser);
+    if (backendName.isEmpty())
+        return 1;
+
+    std::unique_ptr<AudioBackend> backend;
+    if (backendName == "jack")
+        backend = std::make_unique<JackBackend>(RCD_AUDIO_BACKEND_NAME);
+    else
+        backend = std::make_unique<PipeWireBackend>(RCD_AUDIO_BACKEND_NAME);
+
+    Recorder recorder(std::move(backend), RCD_AUDIO_BACKEND_NAME);
     readSettings(recorder, settings, parser);
+    if (!recorder.startBackend()) {
+        qCritical().noquote() << "Failed to start" << backendName << "backend:"
+                              << recorder.getLastError();
+        return 1;
+    }
 
     if (parser.isSet("c")) {
         MainConsole console(&recorder);

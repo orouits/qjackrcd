@@ -70,8 +70,8 @@ MainWindow::MainWindow(Recorder *recorder, QWidget *parent)
     }
 
     ui->optOutputDirEdit->setText(recorder->getOutputDir().absolutePath());
-    ui->optJkAutoCheck->setChecked(recorder->isJackAutoMode());
-    ui->optJktransCheck->setChecked(recorder->isJackTransMode());
+    ui->optAutoConnectCheck->setChecked(recorder->isAutoConnect());
+    ui->optTransportCheck->setChecked(recorder->isTransportEnabled());
     ui->optRecordAtLaunchCheck->setChecked(recorder->isRecordAtLaunch());
 
     connect(recorder, SIGNAL(statusChanged()), this, SLOT(onRecorderStatusChanged()));
@@ -189,14 +189,14 @@ void MainWindow::on_optOutputDirEdit_textChanged(const QString &text)
     recorder->setOutputDir(QDir(text));
 }
 
-void MainWindow::on_optJkAutoCheck_stateChanged(int value)
+void MainWindow::on_optAutoConnectCheck_stateChanged(int value)
 {
-    recorder->setJackAutoMode(value != 0);
+    recorder->setAutoConnect(value != 0);
 }
 
-void MainWindow::on_optJktransCheck_stateChanged(int value)
+void MainWindow::on_optTransportCheck_stateChanged(int value)
 {
-    recorder->setJackTransMode(value != 0);
+    recorder->setTransportEnabled(value != 0);
 }
 
 void MainWindow::on_optRecordAtLaunchCheck_stateChanged(int value)

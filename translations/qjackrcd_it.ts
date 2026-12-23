@@ -100,12 +100,12 @@
     </message>
     <message>
         <location filename="mainwindow.ui" line="272"/>
-        <source>Enable jack auto connect</source>
+        <source>Enable auto connect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="279"/>
-        <source>Enable jack transport</source>
+        <source>Enable transport</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

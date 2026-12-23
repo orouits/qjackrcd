@@ -41,7 +41,7 @@
   <refnamediv>
     <refname>&dhpackage;</refname>
 
-    <refpurpose>is a simple stereo recorder for jack realtime sound server with few features as silence processing for automatic pause, file splitting, background file post-processing. It may be used with QJackCtl</refpurpose>
+    <refpurpose>is a simple stereo recorder for PipeWire or JACK realtime sound servers with few features as silence processing for automatic pause, file splitting, background file post-processing. It may be used with qpwgraph or QJackCtl</refpurpose>
   </refnamediv>
   <refsynopsisdiv>
     <cmdsynopsis>
@@ -52,14 +52,15 @@
       <command>&dhpackage;</command>
       <arg><option>-l,--level <replaceable>level</replaceable></option></arg>
       <arg><option>-d,--delay <replaceable>delay</replaceable></option></arg>
+      <arg><option>-a,--audio-backend <replaceable>backend</replaceable></option></arg>
       <arg><option>-s,--split</option></arg>
       <arg><option>-r,--record</option></arg>
       <arg><option>--dir <replaceable>dirpath</replaceable></option></arg>
       <arg><option>--pcmd <replaceable>command</replaceable></option></arg>
-      <arg><option>--jack-cns1 <replaceable>connections</replaceable></option></arg>
-      <arg><option>--jack-cns2 <replaceable>connections</replaceable></option></arg>
-      <arg><option>--jack-auto</option></arg>
-      <arg><option>--jack-trans</option></arg>
+      <arg><option>--connection1 <replaceable>connection</replaceable></option></arg>
+      <arg><option>--connection2 <replaceable>connection</replaceable></option></arg>
+      <arg><option>--auto-connect</option></arg>
+      <arg><option>--transport-enabled</option></arg>
       <arg><option>--no-gui</option></arg>
       <arg><option>--no-settings</option></arg>
     </cmdsynopsis>
@@ -70,7 +71,7 @@
     <para>This manual page documents briefly the
       <command>&dhpackage;</command> command.</para>
 
-    <para><command>&dhpackage;</command> is a simple stereo recorder for jack with QT GUI mode by default.
+    <para><command>&dhpackage;</command> is a simple stereo recorder for PipeWire or JACK with QT GUI mode by default.
     It can be launched without a window with <option>--no-gui</option> option for scripted automation purpose,
     nevertheless it is not a full console mode and DISPLAY variable must allways be defined.</para>
 
@@ -83,6 +84,60 @@
     it can automatically stops recording at the end of the signal without needing to be on the spot.</para>
 
     <para>Recording format is WAV with 2 channels (stereo) of float (32 bits) values (SF_FORMAT_WAV|SF_FORMAT_FLOAT sndfile library format).</para>
+  </refsect1>
+  <refsect1>
+    <title>AUDIO BACKENDS</title>
+
+    <para>The native PipeWire backend is recommended whenever PipeWire is active on the operating system,
+    and it is used by default. The JACK backend is only a choice for specific compatibility requirements.</para>
+
+    <refsect2>
+      <title>PipeWire backend</title>
+      <itemizedlist>
+        <listitem>
+          <para>Auto-connect (<literal>autoConnect</literal>, enabled by default) connects the capture stream
+          to the PipeWire default source.</para>
+        </listitem>
+        <listitem>
+          <para>QJackRcd requests stereo float32 FL/FR. When the connected source is mono,
+          PipeWire's adapter negotiates the graph-side stream port as <literal>input_MONO</literal>
+          (and <literal>monitor_MONO</literal>) instead of <literal>input_FL</literal>/<literal>input_FR</literal>
+          (and <literal>monitor_FL</literal>/<literal>monitor_FR</literal>).
+          PipeWire converts/upmixes to stereo for QJackRcd, so recordings remain stereo.
+          The monitor port is the standard PipeWire stream monitor output.
+          To expose stereo graph ports, use a stereo default source or disable auto-connect
+          and connect manually to a stereo source.</para>
+        </listitem>
+        <listitem>
+          <para>Transport synchronization is not supported: <option>--transport-enabled</option> /
+          <literal>transportEnabled</literal> has no effect.</para>
+        </listitem>
+        <listitem>
+          <para><option>--connection1</option> / <option>--connection2</option> connection strings are not
+          applied by the PipeWire backend; connect the stream manually with a PipeWire patchbay such as
+          qpwgraph, or rely on auto-connect.</para>
+        </listitem>
+      </itemizedlist>
+    </refsect2>
+
+    <refsect2>
+      <title>JACK backend</title>
+      <itemizedlist>
+        <listitem>
+          <para>Intended for specific compatibility requirements, such as JACK transport synchronization
+          or existing JACK setups.</para>
+        </listitem>
+        <listitem>
+          <para>Supports <option>--connection1</option> / <option>--connection2</option> connection strings,
+          auto-connect to newly registered JACK clients, and transport synchronization
+          (<option>--transport-enabled</option>).</para>
+        </listitem>
+        <listitem>
+          <para>If transport synchronization is needed over PipeWire, use the JACK backend through
+          PipeWire's JACK compatibility layer.</para>
+        </listitem>
+      </itemizedlist>
+    </refsect2>
   </refsect1>
   <refsect1>
     <title>OPTIONS</title>
@@ -112,6 +167,17 @@
           Without other options it shows the configuration stored in the settings.
           Some options can be overrided directly by adding them to the command line at the same time, in this case they will be stored to the settings.
           if <option>--no-settings</option> option is added, the settings ar not loaded nor stored, then the initial configuration is the hardcoded recorder default configuration.</para>
+        </listitem>
+      </varlistentry>
+      <varlistentry>
+        <term><option>-a</option>, <option>--audio-backend <replaceable>backend</replaceable></option>
+        </term>
+        <listitem>
+          <para>Select the audio backend: <literal>pipewire</literal> or <literal>jack</literal>.
+          The native PipeWire backend is recommended whenever PipeWire is active on the operating system
+          and is used by default when the audioBackend setting is not defined.
+          The JACK backend is only a choice for specific compatibility requirements.
+          This option overrides the stored setting.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
@@ -171,39 +237,43 @@
         </listitem>
       </varlistentry>
       <varlistentry>
-        <term><option>--jack-cns1 <replaceable>connections</replaceable></option>
+        <term><option>--connection1 <replaceable>connection</replaceable></option>
         </term>
         <listitem>
-          <para>Set the first stereo channel input jack connections. No jack connections by default.
+          <para>Set the first stereo channel input connection (JACK backend only). No connection by default.
           the format is "client:port;client:port;..."</para>
-          <para>Set "system:capture_1;" to connect to the system capture channel.</para>
+          <para>Set "system:capture_1;" to connect to the JACK system capture channel.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
-        <term><option>--jack-cns2 <replaceable>connections</replaceable></option>
+        <term><option>--connection2 <replaceable>connection</replaceable></option>
         </term>
         <listitem>
-          <para>Set the second stereo channel input jack connections. No jack connections by default.
+          <para>Set the second stereo channel input connection (JACK backend only). No connection by default.
           the format is "client:port;client:port;..."</para>
-          <para>Set "system:capture_2;" to connect to the system capture channel.</para>
+          <para>Set "system:capture_2;" to connect to the JACK system capture channel.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
-        <term><option>--jack-auto</option>
+        <term><option>--auto-connect</option>
         </term>
         <listitem>
-          <para>Connect jack new clients on the fly. No connections on the fly by default.
-          This mode is usefull when sound producers are known/declared after recorder launch.
-          In this mode the application auto connect new jack clients (2 first ports) only if there is no connection already set.</para>
+          <para>Enable auto connection. No connections on the fly by default.
+          With the JACK backend, new JACK clients are connected on the fly when they are registered.
+          This mode is useful when sound producers are known/declared after recorder launch.
+          In this mode the application auto connects new JACK clients (2 first ports) only if there is no connection already set.
+          With the PipeWire backend, the capture stream is automatically connected to the default source.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
-        <term><option>--jack-trans</option>
+        <term><option>--transport-enabled</option>
         </term>
         <listitem>
-          <para>Synchronize recording status with jack transport status. No synchronization by default.
-          This mode is useful to synchronize recording with midi softwares trough jack transport.
-          Warning - to stop recording you must rewind in jack transport.</para>
+          <para>Synchronize recording status with transport status (JACK backend only). No synchronization by default.
+          This mode is useful to synchronize recording with midi softwares through JACK transport.
+          Warning - to stop recording you must rewind in JACK transport.</para>
+          <para>Transport synchronization is not supported by the PipeWire backend and this option has no effect with it.
+          If transport synchronization is needed, use the JACK backend, for example through PipeWire's JACK compatibility layer.</para>
         </listitem>
       </varlistentry>
       <varlistentry>
