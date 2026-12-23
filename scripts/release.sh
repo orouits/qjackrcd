@@ -5,6 +5,9 @@ VERSION="${1:?usage: release.sh <version> <build-dir> <source-dir>}"
 BUILD_DIR="${2:?usage: release.sh <version> <build-dir> <source-dir>}"
 SOURCE_DIR="${3:?usage: release.sh <version> <build-dir> <source-dir>}"
 
+VERSION="${VERSION#v}"
+TAG_NAME="v${VERSION}"
+
 cd "$SOURCE_DIR"
 
 CHANGELOG="CHANGELOG.md"
@@ -30,8 +33,8 @@ if [[ ! -f "$DOC_INDEX" ]]; then
     exit 1
 fi
 
-if git rev-parse -q --verify "refs/tags/${VERSION}" >/dev/null; then
-    echo "error: git tag ${VERSION} already exists" >&2
+if git rev-parse -q --verify "refs/tags/${TAG_NAME}" >/dev/null; then
+    echo "error: git tag ${TAG_NAME} already exists" >&2
     exit 1
 fi
 
@@ -45,9 +48,9 @@ fi
 if [[ ! -f "$CHANGELOG" ]]; then
     printf '# CHANGELOG\n' > "$CHANGELOG"
 fi
-if ! grep -qxF "## Release ${VERSION}" "$CHANGELOG"; then
+if ! grep -qxF "## Release ${TAG_NAME}" "$CHANGELOG"; then
     tmp_changelog="$(mktemp)"
-    awk -v heading="## Release ${VERSION}" '
+    awk -v heading="## Release ${TAG_NAME}" '
         { print }
         !inserted && /^#[[:space:]]*CHANGELOG[[:space:]]*$/ {
             print ""
@@ -66,19 +69,19 @@ fi
 # Extract release notes from the CHANGELOG section for this version.
 NOTES_FILE="$(mktemp)"
 trap 'rm -f "$NOTES_FILE"; rm -rf "${STAGE_DIR:-}"' EXIT
-awk -v header="## Release ${VERSION}" '
+awk -v header="## Release ${TAG_NAME}" '
     $0 == header { found = 1; next }
     found && /^## Release / { exit }
     found { print }
 ' "$CHANGELOG" > "$NOTES_FILE"
 if ! grep -q '[^[:space:]]' "$NOTES_FILE"; then
-    printf 'Release %s\n' "$VERSION" > "$NOTES_FILE"
+    printf 'Release %s\n' "$TAG_NAME" > "$NOTES_FILE"
 fi
 
 # Commit the CHANGELOG update.
 git add "$CHANGELOG"
 if ! git diff --cached --quiet; then
-    git commit -m "Release ${VERSION}" -- "$CHANGELOG"
+    git commit -m "Release ${TAG_NAME}" -- "$CHANGELOG"
 fi
 
 # Build archive containing the Linux binary.
@@ -90,13 +93,13 @@ rm -f "$ARCHIVE_PATH"
 tar -C "$STAGE_DIR" -czf "$ARCHIVE_PATH" "$ARCHIVE_DIR"
 
 # Tag and push.
-git tag -a "${VERSION}" -m "Release ${VERSION}"
+git tag -a "${TAG_NAME}" -m "Release ${TAG_NAME}"
 git push
-git push origin "${VERSION}"
+git push origin "${TAG_NAME}"
 
 # Create GitHub release with the archive asset.
-gh release create "${VERSION}" "$ARCHIVE_PATH" \
-    --title "${VERSION}" \
+gh release create "${TAG_NAME}" "$ARCHIVE_PATH" \
+    --title "${TAG_NAME}" \
     --notes-file "$NOTES_FILE"
 
-echo "Release ${VERSION} created: ${ARCHIVE_PATH}"
+echo "Release ${TAG_NAME} created: ${ARCHIVE_PATH}"

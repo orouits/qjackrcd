@@ -180,7 +180,7 @@ add_custom_target(release
             ${CMAKE_CURRENT_SOURCE_DIR}
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
     USES_TERMINAL
-    COMMENT "Creating release ${PROJECT_VERSION}"
+    COMMENT "Creating release v${PROJECT_VERSION}"
 )
 add_dependencies(release qjackrcd)
 if(TARGET doxy)
