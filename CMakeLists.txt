@@ -135,20 +135,19 @@ add_dependencies(qjackrcd translations)
 
 # Man page
 set(MAN_PAGE ${CMAKE_CURRENT_BINARY_DIR}/qjackrcd.1.gz)
-find_program(DOCBOOK_TO_MAN_EXECUTABLE NAMES docbook-to-man)
-if(DOCBOOK_TO_MAN_EXECUTABLE)
+find_program(LOWDOWN_EXECUTABLE NAMES lowdown)
+if(LOWDOWN_EXECUTABLE)
+    string(TIMESTAMP MAN_DATE "%Y-%m-%d" UTC)
     add_custom_command(
         OUTPUT ${MAN_PAGE}
-        COMMAND sh -c "\"${DOCBOOK_TO_MAN_EXECUTABLE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/qjackrcd.1.sgml\" | gzip -9 > \"${MAN_PAGE}\""
-        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/qjackrcd.1.sgml
+        COMMAND sh -c "\"${LOWDOWN_EXECUTABLE}\" -Tman -s -M \"title=qjackrcd\" -M \"section=1\" -M \"source=QJackRcd ${PROJECT_VERSION}\" -M \"date=${MAN_DATE}\" \"${CMAKE_CURRENT_SOURCE_DIR}/README.md\" | gzip -9 > \"${MAN_PAGE}\""
+        DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/README.md
         VERBATIM
     )
     add_custom_target(man ALL DEPENDS ${MAN_PAGE})
     add_dependencies(qjackrcd man)
-elseif(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/qjackrcd.1.gz)
-    configure_file(qjackrcd.1.gz ${MAN_PAGE} COPYONLY)
 else()
-    message(WARNING "docbook-to-man not found: man page will not be installed")
+    message(WARNING "lowdown not found: man page will not be installed")
     set(MAN_PAGE "")
 endif()
 

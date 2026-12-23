@@ -22,7 +22,7 @@ Olivier ROUITS
 
 **Compile & Man page**
 
-*cmake, Qt6, jack, PipeWire (libpipewire-0.3-dev) and sndfile development packages are required.*
+*cmake, Qt6, jack, PipeWire (libpipewire-0.3-dev), sndfile development packages and lowdown (to generate the man page from this README) are required.*
 
 ```
 cmake -B build -DCMAKE_BUILD_TYPE=Release
