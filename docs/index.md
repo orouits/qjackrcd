@@ -1,6 +1,6 @@
 # Description
 
-QJackRcd is a simple "turn key" QT application to record sound input (use it with QJackCtl/Cadence/...).
+QJackRcd is a simple "turn key" QT application to record sound input (use it with qpwgraph / QJackCtl / Cadence / Rosegarden / ...).
 - The initial goal of this project is to record from an old tape, with an automatic split/pause feature when you are away.
 - It is also a simple tool ready to use with a minimum of configuration for live stereo recording needs, with integrated useful features.
 
