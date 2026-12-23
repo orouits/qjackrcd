@@ -49,6 +49,7 @@ MainWindow::MainWindow(Recorder *recorder, QWidget *parent)
 
     ui->setupUi(this);
 
+    ui->vuMeter->setHorizontal(true);
     ui->vuMeter->setColorBack(palette().window().color());
     ui->postActionCombo->setItemData(POSTCMD_NONE_ITEM,"");
     ui->postActionCombo->setItemData(POSTCMD_OGG_ITEM,"sox ${0} ${0%%wav}ogg");
@@ -57,7 +58,7 @@ MainWindow::MainWindow(Recorder *recorder, QWidget *parent)
     ui->pauseLevelSpin->setValue(recorder->getPauseLevel());
     ui->pauseDelaySpin->setValue(recorder->getPauseActivationDelay());
     ui->pauseSplitCheck->setChecked(recorder->isSplitMode());
-    ui->vuMeter->setCompLevel(recorder->getPauseLevel()); 
+    ui->vuMeter->setCompLevel(recorder->getPauseLevel());
     ui->statusBar->showMessage(tr("Ready"));
     ui->postCmdEdit->setText(recorder->getProcessCmdLine());
 
@@ -92,7 +93,7 @@ MainWindow::~MainWindow()
 //=============================================================================
 
 void MainWindow::on_recButton_clicked()
-{    
+{
     recorder->setRecording(!recorder->isRecording());
 }
 
@@ -153,7 +154,8 @@ void MainWindow::onRecorderStatusChanged()
             ui->recButton->setIcon(*iconGreen);
             strm << tr("Ready");
         }
-        strm << " "
+        strm << " - "
+             << recorder->getBackendName() << " - "
              << recorder->getCurrentRecordSize()/1024 << "KB"
              << " [" << toTimeText(recorder->getCurrentRecordTimeSecs()) << "]"
              << " - "
@@ -223,4 +225,3 @@ QString MainWindow::toTimeText(long secs)
     // cannot use QTime because it wraps after 24h
     return QString("%1:%2:%3").arg(secs/3600,2,10,QLatin1Char('0')).arg((secs/60)%60,2,10,QLatin1Char('0')).arg(secs%60,2,10,QLatin1Char('0'));
 }
-

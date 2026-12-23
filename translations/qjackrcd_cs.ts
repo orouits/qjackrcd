@@ -12,6 +12,10 @@
         <translation>Disk</translation>
     </message>
     <message>
+        <source>Level</source>
+        <translation>Úroveň</translation>
+    </message>
+    <message>
         <source>Exit</source>
         <translation>Ukončit</translation>
     </message>
@@ -77,11 +81,11 @@
     </message>
     <message>
         <source>Directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Adresář</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Žádné</translation>
     </message>
     <message>
         <source>OGG</source>
@@ -93,27 +97,31 @@
     </message>
     <message>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>Možnosti</translation>
     </message>
     <message>
         <source>Invalid dir</source>
-        <translation type="unfinished"></translation>
+        <translation>Neplatný adresář</translation>
     </message>
     <message>
         <source>Disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Zakázáno</translation>
     </message>
     <message>
         <source>Choose a directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Vyberte adresář</translation>
     </message>
     <message>
         <source>Enable auto connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Povolit automatické připojení</translation>
     </message>
     <message>
         <source>Enable transport</source>
-        <translation type="unfinished"></translation>
+        <translation>Povolit transport</translation>
+    </message>
+    <message>
+        <source>Record at launch</source>
+        <translation>Nahrávat při spuštění</translation>
     </message>
 </context>
 </TS>

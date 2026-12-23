@@ -77,7 +77,7 @@ class QJRMeter : public QWidget
     {
         return compLevel;
     }
-    double isHorizontal() const
+    bool isHorizontal() const
     {
         return horizontal;
     }

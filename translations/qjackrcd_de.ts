@@ -20,6 +20,10 @@
         <translation>Disk</translation>
     </message>
     <message>
+        <source>Level</source>
+        <translation>Pegel</translation>
+    </message>
+    <message>
         <source>%p%</source>
         <translation>%p%</translation>
     </message>
@@ -77,11 +81,11 @@
     </message>
     <message>
         <source>Directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Verzeichnis</translation>
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Keine</translation>
     </message>
     <message>
         <source>OGG</source>
@@ -93,27 +97,31 @@
     </message>
     <message>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>Optionen</translation>
     </message>
     <message>
         <source>Invalid dir</source>
-        <translation type="unfinished"></translation>
+        <translation>Ungültiges Verzeichnis</translation>
     </message>
     <message>
         <source>Disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Deaktiviert</translation>
     </message>
     <message>
         <source>Choose a directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Verzeichnis auswählen</translation>
     </message>
     <message>
         <source>Enable auto connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatische Verbindung aktivieren</translation>
     </message>
     <message>
         <source>Enable transport</source>
-        <translation type="unfinished"></translation>
+        <translation>Transport aktivieren</translation>
+    </message>
+    <message>
+        <source>Record at launch</source>
+        <translation>Bei Start aufnehmen</translation>
     </message>
 </context>
 </TS>

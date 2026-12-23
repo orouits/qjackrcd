@@ -11,7 +11,7 @@
     <message>
         <location filename="mainwindow.ui" line="252"/>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>Opzioni</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="314"/>
@@ -27,6 +27,11 @@
         <location filename="mainwindow.ui" line="356"/>
         <source>Disk</source>
         <translation>Disco</translation>
+    </message>
+    <message>
+        <location filename="mainwindow.ui" line="382"/>
+        <source>Level</source>
+        <translation>Livello</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="378"/>
@@ -66,7 +71,7 @@
     <message>
         <location filename="mainwindow.ui" line="185"/>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Nessuno</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="190"/>
@@ -96,17 +101,22 @@
     <message>
         <location filename="mainwindow.ui" line="265"/>
         <source>Directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="272"/>
         <source>Enable auto connect</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilita connessione automatica</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="279"/>
         <source>Enable transport</source>
-        <translation type="unfinished"></translation>
+        <translation>Abilita trasporto</translation>
+    </message>
+    <message>
+        <location filename="mainwindow.ui" line="286"/>
+        <source>Record at launch</source>
+        <translation>Registra all&apos;avvio</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="406"/>
@@ -122,7 +132,7 @@
     <message>
         <location filename="mainwindow.cpp" line="124"/>
         <source>Invalid dir</source>
-        <translation type="unfinished"></translation>
+        <translation>Cartella non valida</translation>
     </message>
     <message>
         <location filename="mainwindow.cpp" line="137"/>
@@ -137,12 +147,12 @@
     <message>
         <location filename="mainwindow.cpp" line="146"/>
         <source>Disabled</source>
-        <translation type="unfinished"></translation>
+        <translation>Disabilitato</translation>
     </message>
     <message>
         <location filename="mainwindow.cpp" line="195"/>
         <source>Choose a directory</source>
-        <translation type="unfinished"></translation>
+        <translation>Scegli una cartella</translation>
     </message>
 </context>
 </TS>

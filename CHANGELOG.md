@@ -3,6 +3,10 @@
 - QT migration to QT6 (no QT5 support)
 - Migration of thebuild system to CMake
 - Native support of PipeWire new audio service (jack still supported)
+- Complete translations
+- Backend audio name in the footer
+- Meter horizontal + extensible + top panel
+- TODO: Pre recording
 
 ## Release 1.2.3
 

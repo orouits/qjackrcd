@@ -50,7 +50,6 @@
 
 #define RCD_APP_NAME "qjackrcd" // Name of the recorder instance used in application name
 #define RCD_APP_VERSION "1.1" // Version of recorder application
-#define RCD_AUDIO_BACKEND_NAME "QJackRcd" // Name of the recorder instance used in audio backend client name
 
 //=============================================================================
 // Settings methods
@@ -159,6 +158,7 @@ int main(int argc, char *argv[])
     QTranslator translator;
 
     const QStringList localePaths = {
+        QCoreApplication::applicationDirPath() + "/locale", // build tree
         "/usr/share/qjackrcd/locale",        // for packaged system install
         "/usr/local/share/qjackrcd/locale",  // for install from source
         "locale"                              // for dev test
@@ -207,11 +207,11 @@ int main(int argc, char *argv[])
 
     std::unique_ptr<AudioBackend> backend;
     if (backendName == "jack")
-        backend = std::make_unique<JackBackend>(RCD_AUDIO_BACKEND_NAME);
+        backend = std::make_unique<JackBackend>(RCD_APP_NAME);
     else
-        backend = std::make_unique<PipeWireBackend>(RCD_AUDIO_BACKEND_NAME);
+        backend = std::make_unique<PipeWireBackend>(RCD_APP_NAME);
 
-    Recorder recorder(std::move(backend), RCD_AUDIO_BACKEND_NAME);
+    Recorder recorder(std::move(backend), RCD_APP_NAME);
     readSettings(recorder, settings, parser);
     if (!recorder.startBackend()) {
         qCritical().noquote() << "Failed to start" << backendName << "backend:"

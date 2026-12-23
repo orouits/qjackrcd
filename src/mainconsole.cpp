@@ -78,6 +78,7 @@ void MainConsole::onRecorderStatusChanged()
         qout << tr("Ready");
     }
     qout << " "
+         << recorder->getBackendName() << " - "
          << recorder->getCurrentRecordSize()/1024 << "KB"
          << " [" << toTimeText(recorder->getCurrentRecordTimeSecs()) << "]"
          << " - "

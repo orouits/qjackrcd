@@ -60,7 +60,8 @@ bool PipeWireBackend::start()
         initialized = true;
     }
 
-    threadLoop = pw_thread_loop_new("qjackrcd", nullptr);
+    const QByteArray appName = clientName.toUtf8();
+    threadLoop = pw_thread_loop_new(appName.constData(), nullptr);
     if (threadLoop == nullptr) {
         setError(QStringLiteral("failed to create PipeWire thread loop"));
         cleanup();
@@ -91,14 +92,12 @@ bool PipeWireBackend::start()
         return false;
     }
 
-    const QByteArray appName = clientName.toUtf8();
-    const QByteArray nodeName = clientName.toLower().toUtf8();
     pw_properties *props = pw_properties_new(
                 PW_KEY_MEDIA_TYPE, "Audio",
                 PW_KEY_MEDIA_CATEGORY, "Capture",
                 PW_KEY_MEDIA_ROLE, "Music",
+                PW_KEY_MEDIA_NAME, "Recorder",
                 PW_KEY_APP_NAME, appName.constData(),
-                PW_KEY_NODE_NAME, nodeName.constData(),
                 NULL);
     if (props == nullptr) {
         pw_thread_loop_unlock(threadLoop);
@@ -107,7 +106,7 @@ bool PipeWireBackend::start()
         return false;
     }
 
-    stream = pw_stream_new(core, nodeName.constData(), props);
+    stream = pw_stream_new(core, appName.constData(), props);
     if (stream == nullptr) {
         pw_thread_loop_unlock(threadLoop);
         setError(QStringLiteral("failed to create PipeWire stream"));

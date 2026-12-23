@@ -29,6 +29,11 @@
         <translation>Disk</translation>
     </message>
     <message>
+        <location filename="mainwindow.ui" line="382"/>
+        <source>Level</source>
+        <translation>Level</translation>
+    </message>
+    <message>
         <location filename="mainwindow.ui" line="378"/>
         <source>%p%</source>
         <translation>%p%</translation>
@@ -66,7 +71,7 @@
     <message>
         <location filename="mainwindow.ui" line="185"/>
         <source>None</source>
-        <translation></translation>
+        <translation>None</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="190"/>
@@ -107,6 +112,11 @@
         <location filename="mainwindow.ui" line="279"/>
         <source>Enable transport</source>
         <translation>Enable transport</translation>
+    </message>
+    <message>
+        <location filename="mainwindow.ui" line="286"/>
+        <source>Record at launch</source>
+        <translation>Record at launch</translation>
     </message>
     <message>
         <location filename="mainwindow.ui" line="406"/>

@@ -29,6 +29,11 @@
         <translation>Disque</translation>
     </message>
     <message>
+        <location filename="mainwindow.ui" line="382"/>
+        <source>Level</source>
+        <translation>Niveau</translation>
+    </message>
+    <message>
         <location filename="mainwindow.ui" line="378"/>
         <source>%p%</source>
         <translation>%p%</translation>
