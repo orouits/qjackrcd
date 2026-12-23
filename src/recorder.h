@@ -125,6 +125,7 @@ public:
     bool isAutoConnect() { return backend->isAutoConnect(); }
     void setTransportEnabled(bool val) { backend->setTransportEnabled(val); }
     bool isTransportEnabled() { return backend->isTransportEnabled(); }
+    bool isTransportFeature() const { return backend->isTransportFeature(); }
     void setOutputDir(QDir dir) {outputDir = dir;}
     QDir getOutputDir() {return outputDir;}
 

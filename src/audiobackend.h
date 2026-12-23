@@ -63,6 +63,8 @@ public:
     virtual bool isAutoConnect() const = 0;
     virtual void setTransportEnabled(bool enabled) = 0;
     virtual bool isTransportEnabled() const = 0;
+    /// Whether the backend supports transport synchronization.
+    virtual bool isTransportFeature() const = 0;
 
     /// Process deferred events (called from the Recorder non-RT thread).
     virtual void processEvents() = 0;

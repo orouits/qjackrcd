@@ -51,6 +51,7 @@ public:
     bool isAutoConnect() const override { return autoConnect; }
     void setTransportEnabled(bool enabled) override { transportEnabled = enabled; }
     bool isTransportEnabled() const override { return transportEnabled; }
+    bool isTransportFeature() const override { return true; }
 
     void processEvents() override;
     QString lastError() const override { return errorString; }

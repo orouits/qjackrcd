@@ -72,6 +72,7 @@ MainWindow::MainWindow(Recorder *recorder, QWidget *parent)
     ui->optOutputDirEdit->setText(recorder->getOutputDir().absolutePath());
     ui->optAutoConnectCheck->setChecked(recorder->isAutoConnect());
     ui->optTransportCheck->setChecked(recorder->isTransportEnabled());
+    ui->optTransportCheck->setEnabled(recorder->isTransportFeature());
     ui->optRecordAtLaunchCheck->setChecked(recorder->isRecordAtLaunch());
 
     connect(recorder, SIGNAL(statusChanged()), this, SLOT(onRecorderStatusChanged()));
